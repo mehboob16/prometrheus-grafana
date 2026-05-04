@@ -19,8 +19,8 @@ services:
       - ./alertmanager:/etc/alertmanager
     command:
       - "--config.file=/etc/alertmanager/alertmanager.yml"
-    environment:
-      SLACK_WEBHOOK: "${SLACK_WEBHOOK}"
+    env_file:
+      - ./.env
     ports:
       - "9093:9093"
     networks:

@@ -25,5 +25,63 @@ docker-compose up -d
 - Grafana: http://localhost:3000 (admin/admin)
 - Alertmanager: http://localhost:9093
 
+## Architecture
+
+This monitoring stack consists of several services working together, orchestrated by Docker Compose:
+
+- **Prometheus**: The core of the stack. It scrapes and stores time-series data from various exporters. It is configured to scrape metrics from `node-exporter`, the custom `python-app`, and the `blackbox-exporter`.
+- **Grafana**: Used for visualizing the data stored in Prometheus. It is pre-configured with Prometheus as a data source and a default dashboard for Node Exporter metrics.
+- **Alertmanager**: Handles alerts sent by Prometheus. It takes care of deduplicating, grouping, and routing them to the correct receiver, such as Slack.
+- **Node Exporter**: Exposes a wide variety of hardware- and kernel-related metrics from the host machine.
+- **Python App**: A simple custom application that exposes its own Prometheus metrics (e.g., requests total, temperature, latency) on port 8000.
+- **Blackbox Exporter**: Used for black-box probing of endpoints over HTTP, HTTPS, DNS, TCP, and ICMP. It is configured to probe the `python-app` to ensure it is running and responding correctly.
+
+## PromQL Queries
+
+Here are some example PromQL queries you can run in the [Prometheus UI](http://localhost:9090) to explore the metrics being collected:
+
+- **Check if all scrape targets are up:**
+  ```promql
+  up
+  ```
+
+- **Get the total requests from the custom Python app:**
+  ```promql
+  app_requests_total
+  ```
+
+- **Calculate the 95th percentile latency for the Python app over the last 5 minutes:**
+  ```promql
+  histogram_quantile(0.95, sum(rate(app_latency_seconds_bucket[5m])) by (le))
+  ```
+
+- **Get the available memory on the host machine (from Node Exporter):**
+  ```promql
+  node_memory_MemAvailable_bytes
+  ```
+
+- **Check the success of the Blackbox probe on the Python app:**
+  ```promql
+  probe_success
+  ```
+
+## Alerts Logic
+
+The alerting logic is defined in two main places:
+
+1.  **Prometheus (`prometheus/alert_rules.yml`):** This file defines the conditions under which an alert should be triggered. For example, an `InstanceDown` alert is configured to fire if any scrape target is down for more than one minute.
+
+    ```yaml
+    - alert: InstanceDown
+      expr: up == 0
+      for: 1m
+      labels:
+        severity: "critical"
+      annotations:
+        summary: "Instance {{ $labels.instance }} down"
+    ```
+
+2.  **Alertmanager (`alertmanager/alertmanager.yml`):** This file defines how to handle the alerts fired by Prometheus. It includes routing logic to send alerts to different receivers based on their labels (e.g., `severity`). In this project, it is configured to route alerts to different Slack channels (`#critical`, `#warning`, etc.) based on the alert's severity. The final destination is a Slack webhook URL provided via an environment variable.
+
 ## License
 MIT

@@ -1,5 +1,6 @@
 global:
   resolve_timeout: 5m
+  slack_api_url: ${SLACK_WEBHOOK}
 
 # Root route
 route:
@@ -28,28 +29,24 @@ route:
 receivers:
   - name: 'critical-slack'
     slack_configs:
-      - api_url: ""
-        channel: '#critical'
+      - channel: '#critical'
         title: '{{ .CommonAnnotations.summary }}'
         text: '{{ range .Alerts }}*Alert:* {{ .Labels.alertname }}\n*Severity:* {{ .Labels.severity }}\n*Description:* {{ .Annotations.description }}\n{{ end }}'
 
   - name: 'warning-slack'
     slack_configs:
-      - api_url: ""
-        channel: '#warning'
+      - channel: '#warning'
         title: '{{ .CommonAnnotations.summary }}'
         text: '{{ range .Alerts }}*Alert:* {{ .Labels.alertname }}\n*Severity:* {{ .Labels.severity }}\n*Description:* {{ .Annotations.description }}\n{{ end }}'
 
   - name: 'info-slack'
     slack_configs:
-      - api_url: ""
-        channel: '#all-mlopsspring2025'
+      - channel: '#all-mlopsspring2025'
         title: '{{ .CommonAnnotations.summary }}'
         text: '{{ range .Alerts }}*Alert:* {{ .Labels.alertname }}\n*Severity:* {{ .Labels.severity }}\n*Description:* {{ .Annotations.description }}\n{{ end }}'
 
   - name: 'default-slack'
     slack_configs:
-      - api_url: ""
-        channel: '#alerts'
+      - channel: '#alerts'
         title: '{{ .CommonAnnotations.summary }}'
         text: '{{ range .Alerts }}*Alert:* {{ .Labels.alertname }}\n*Severity:* {{ .Labels.severity }}\n*Description:* {{ .Annotations.description }}\n{{ end }}'
